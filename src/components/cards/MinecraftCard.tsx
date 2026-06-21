@@ -64,7 +64,7 @@ export default function MinecraftCard({ hostname, server }: MinecraftCardProps) 
         </div>
       ) : (
         <p className="text-sm text-red-600 dark:text-red-400 line-clamp-2">
-          {/timed?\s*out/i.test(server.error)
+          {/timed?\s*out/i.test(server.error) || server.error === "[Errno 111] Connect call failed ('0.0.0.0', 25565)"
             ? 'Server is off — starts automatically when someone joins'
             : server.error}
         </p>
