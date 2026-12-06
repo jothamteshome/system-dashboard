@@ -9,16 +9,18 @@ on:
       - 'index.html'
       - 'package*.json'
       - '.github/workflows/deploy.yml'
+  workflow_dispatch:
 
 jobs:
   deploy:
-    uses: jothamteshome/infra-hub/.github/workflows/deploy-static-site.yml@deploy-static-site-latest
+    uses: jothamteshome/infra/.github/workflows/deploy-static-site.yml@deploy-static-site-latest
     permissions:
       id-token: write
       contents: read
     with:
       build_env: |
         VITE_APP_STATUS_API_URL=${{ vars.VITE_APP_STATUS_API_URL }}
+      content_security_policy: ${{ vars.CONTENT_SECURITY_POLICY }}
     secrets:
       AWS_STATIC_SITE_ROLE_TO_ASSUME: ${{ secrets.AWS_STATIC_SITE_ROLE_TO_ASSUME }}
       HOSTED_ZONE_NAME: ${{ secrets.HOSTED_ZONE_NAME }}
