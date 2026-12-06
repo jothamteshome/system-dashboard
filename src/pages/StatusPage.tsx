@@ -25,6 +25,7 @@ const SITE_DISPLAY_NAMES: Record<string, string> = {
 
 const API_DISPLAY_NAMES: Record<string, string> = {
   'watch-together': 'Watch Together API',
+  'whymighta-api': 'Whymighta API',
 }
 
 function siteBanner(name: string) {
