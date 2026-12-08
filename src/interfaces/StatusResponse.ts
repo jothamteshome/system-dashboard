@@ -31,6 +31,7 @@ export interface ContainerStats {
   memory_usage: string
   memory_limit: string | null
   memory_percent: string
+  memory_peak?: string | null
   net_in?: string
   net_out?: string | null
   block_read?: string

@@ -7,15 +7,40 @@ interface ContainerCardProps {
   stats: ContainerStats
 }
 
-function Bar({ percent }: { percent: number }) {
-  const clamped = Math.min(100, Math.max(0, percent))
+function clampPercent(percent: number): number {
+  return Math.min(100, Math.max(0, percent))
+}
+
+// `marker` draws a thin tick at a second percentage, used for peak memory
+function Bar({ percent, marker }: { percent: number; marker?: number | null }) {
+  const clamped = clampPercent(percent)
   const color =
     clamped > 80 ? 'bg-red-500' : clamped > 60 ? 'bg-yellow-500' : 'bg-green-500'
   return (
-    <div className="h-1.5 w-full bg-gray-300 dark:bg-gray-700 rounded-full overflow-hidden">
+    <div className="relative h-1.5 w-full bg-gray-300 dark:bg-gray-700 rounded-full overflow-hidden">
       <div className={`h-full rounded-full ${color}`} style={{ width: `${clamped}%` }} />
+      {marker != null && (
+        <div
+          className="absolute top-0 h-full w-0.5 bg-gray-700 dark:bg-gray-200"
+          style={{ left: `calc(${clampPercent(marker)}% - 1px)` }}
+        />
+      )}
     </div>
   )
+}
+
+const UNIT_BYTES: Record<string, number> = {
+  B: 1,
+  KIB: 1024, MIB: 1024 ** 2, GIB: 1024 ** 3,
+  KB: 1000, MB: 1000 ** 2, GB: 1000 ** 3,
+}
+
+// Parses docker-style sizes such as "45.3MiB" or "1.5GiB" into bytes
+function parseBytes(value: string | null | undefined): number | null {
+  const match = value?.trim().match(/^([\d.]+)\s*([a-z]+)$/i)
+  if (!match) return null
+  const unit = UNIT_BYTES[match[2].toUpperCase()]
+  return unit ? parseFloat(match[1]) * unit : null
 }
 
 function uptime(startedAt: string): string {
@@ -63,6 +88,10 @@ export default function ContainerCard({ name, stats }: ContainerCardProps) {
   const cpuNum = parseFloat(stats.cpu_percent)
   const memNum = parseFloat(stats.memory_percent)
 
+  const peakBytes = parseBytes(stats.memory_peak)
+  const limitBytes = parseBytes(stats.memory_limit)
+  const peakPercent = peakBytes !== null && limitBytes ? (peakBytes / limitBytes) * 100 : null
+
   return (
     <StatusCard banner={<DockerBanner />}>
       <h3 className="text-sm font-mono text-gray-700 dark:text-gray-300 mb-3 truncate">{name}</h3>
@@ -81,16 +110,26 @@ export default function ContainerCard({ name, stats }: ContainerCardProps) {
             <span>Memory</span>
             <span>{stats.memory_usage}{stats.memory_limit ? ` / ${stats.memory_limit}` : ''}</span>
           </div>
-          <Bar percent={memNum} />
+          <Bar percent={memNum} marker={peakPercent} />
         </div>
 
+        {stats.memory_peak && (
+          <div
+            className="flex justify-between text-xs text-gray-500 dark:text-gray-400"
+            title="Highest memory use since the container started, including disk cache"
+          >
+            <span>Peak memory</span>
+            <span>{stats.memory_peak}</span>
+          </div>
+        )}
+
         <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 pt-1 border-t border-gray-300 dark:border-gray-700">
-          <span>Net I/O</span>
+          <span>Net I/O since start</span>
           <span>{stats.net_in ?? '—'} / {stats.net_out ?? '—'}</span>
         </div>
 
         <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
-          <span>Block I/O</span>
+          <span>Disk I/O since start</span>
           <span>{stats.block_read ?? '—'} / {stats.block_write ?? '—'}</span>
         </div>
 
